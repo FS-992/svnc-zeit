@@ -262,7 +262,17 @@ tr.sum td{font-weight:700;border-top:2px solid var(--line)}
 .ll{text-align:center;line-height:1.2}
 .a-status{background:linear-gradient(160deg,#F7CB8E,#D9893A)}.a-vac{background:linear-gradient(160deg,#8FC7E8,#3E89B8)}.a-dev{background:linear-gradient(160deg,#F5A97F,#D9603B)}
 .a-fix{background:linear-gradient(160deg,#B4B4BC,#5C5C66)}.a-month{background:linear-gradient(160deg,#4A4A50,#18181A)}.a-azb{background:linear-gradient(160deg,#EACDA4,#985E31)}
-.a-meet{background:linear-gradient(160deg,#B7D8A8,#4E9A5F)}.a-team{background:linear-gradient(160deg,#C9B8F2,#7A62C9)}.a-log{background:linear-gradient(160deg,#D6D6DA,#8A8A92)}.a-set{background:linear-gradient(160deg,#A6A6AC,#55555B)}
+.a-meet{background:linear-gradient(160deg,#B7D8A8,#4E9A5F)}.a-plan{background:linear-gradient(160deg,#A9C7F0,#3F6FB5)}
+.pgw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px}.pgt{border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.pgt th{font-weight:600;color:var(--muted);font-size:11px;text-align:center;min-width:30px;padding:2px 0;line-height:1.25}.pgt th.we{color:var(--bad)}.pgt th.td{color:var(--ink)}.pgt th.td b{background:var(--ink);color:var(--bg,#fff);border-radius:8px;padding:1px 5px}
+.pgt td.nm{position:sticky;left:0;z-index:1;background:var(--card);font-weight:700;padding-right:8px;white-space:nowrap}
+.pgc{width:30px;height:30px;border-radius:9px;border:0;font:inherit;font-size:11px;font-weight:700;display:grid;place-items:center;cursor:pointer;position:relative;padding:0;color:var(--ink);background:transparent}
+.pgc.pa{background:rgba(152,94,49,.16);color:#7a4a25}.pgc.pz{background:#985E31;color:#fff}.pgc.pb{background:rgba(63,111,181,.18);color:#2f5a96}.pgc.pu{background:rgba(78,154,95,.2);color:#2f6e3d}.pgc.ph{background:rgba(78,154,95,.12);color:#2f6e3d}
+.pgc.pk{background:rgba(200,60,60,.16);color:#a23030}.pgc.pf{background:rgba(120,120,128,.16);color:var(--muted)}.pgc.px{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}.pgc.p0{cursor:default}
+.pgc.sel{outline:2px solid var(--ink);outline-offset:1px}.pgc .pd{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E8A33D;box-shadow:0 0 0 2px var(--card)}
+@media (prefers-color-scheme: dark){.pgc.pa{color:#EACDA4}.pgc.pb{color:#A9C7F0}.pgc.pu,.pgc.ph{color:#B7D8A8}.pgc.pk{color:#f0a0a0}}
+.pleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 4px}.pleg span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.pleg .pgc{width:22px;height:22px;font-size:9.5px;cursor:default}
+.a-team{background:linear-gradient(160deg,#C9B8F2,#7A62C9)}.a-log{background:linear-gradient(160deg,#D6D6DA,#8A8A92)}.a-set{background:linear-gradient(160deg,#A6A6AC,#55555B)}
 /* Besprechung */
 .mwho{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}.mwho .chip{border:0;cursor:pointer;font:inherit;font-size:13px;padding:6px 12px}
 .chip.on{background:var(--accent);color:var(--on-accent);box-shadow:none}
@@ -440,7 +450,7 @@ const AUTO = { handle: null, ok: false, last: 0, err: '', timer: null, name: '' 
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('svnc_zeit', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); if (v == null) tx.objectStore('kv').delete(k); else tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-const exportData = () => ({ kind: 'svnc-stempel', version: 3, device: D.device, exported: Date.now(), resetAt: D.resetAt || 0, events: D.events, log: D.log, vacReqs: D.vacReqs, vacAdj: D.vacAdj, sick: D.sick, dev: D.dev, azb: D.azb || null, meet: D.meet || null, teamData: D.team.length ? { at: D.teamAt || 1, planAt: D.planAt || 0, team: D.team, cal: D.cal || null, hours: D.hours || null, snap: D.snap || null } : null });
+const exportData = () => ({ kind: 'svnc-stempel', version: 3, device: D.device, exported: Date.now(), resetAt: D.resetAt || 0, events: D.events, log: D.log, vacReqs: D.vacReqs, vacAdj: D.vacAdj, sick: D.sick, dev: D.dev, planEd: D.planEd || [], azb: D.azb || null, meet: D.meet || null, teamData: D.team.length ? { at: D.teamAt || 1, planAt: D.planAt || 0, team: D.team, cal: D.cal || null, hours: D.hours || null, snap: D.snap || null } : null });
 async function autoInit() {
   if (!FS_OK) return;
   try { const h = await idbGet('handle'); if (!h) return; AUTO.handle = h; AUTO.name = h.name;
@@ -790,7 +800,7 @@ function admin(tab) {
   if (tab) A.tab = tab; window.ADM_OPEN = true;
   const np = vacOpenN(), nd = devOpenN();
   const tabs = [['status', 'Heute'], ['vac', 'Abwesenheit' + (np ? `<span class="cnt">${np}</span>` : '')], ['dev', 'Abweichungen' + (nd ? `<span class="cnt">${nd}</span>` : '')], ['fix', 'Korrekturen'], ['month', 'Monat'], ['azb', 'Ausbildung'], ['team', 'Team'], ['log', 'Protokoll']].filter(t => !(PHONE && t[0] === 'team' && D.team.length));
-  const body = { status: aStatus, vac: aVac, sick: aSick, dev: aDev, fix: aFix, month: aMonth, azb: aAzb, meet: aMeet, team: aTeam, log: aLog, set: aSet }[A.tab]();
+  const body = { status: aStatus, vac: aVac, sick: aSick, dev: aDev, fix: aFix, month: aMonth, plan: aPlan, azb: aAzb, meet: aMeet, team: aTeam, log: aLog, set: aSet }[A.tab]();
   modal(`<div class="ahead"><div class="ahl"><button class="btn back" onclick="${OFFICE ? 'home()' : 'launcher()'}" aria-label="Zurück zum Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pav sm">S</span><h3>${APP_T[A.tab] || 'Salonleitung'}</h3></div><button class="btn" onclick="home()">Fertig</button></div>${absSw()}${body}`, true);
   idle(240); refreshChrome();
 }
@@ -868,17 +878,17 @@ function fixAdd() {
 function aMonth() {
   if (!A.ym) A.ym = today().slice(0, 7);
   const [Y, M] = A.ym.split('-').map(Number), n = new Date(Y, M, 0).getDate(); let tot = { d: 0, net: 0, pm: 0, open: 0, fix: 0, u: 0, sk: 0, abH: 0 };
-  const rows = D.team.map(m => { let d = 0, net = 0, pm = 0, open = 0, fix = 0; const u = vacInMonth(m.p, A.ym), sk = sickInMonth(m.p, A.ym); tot.u += u; tot.sk += sk; const ab = paidMonth(m, A.ym), hourly = m.pay !== 'g'; if (hourly) tot.abH += ab.min;
+  const rows = D.team.map(m => { let d = 0, net = 0, pm = 0, open = 0, fix = 0; const u = vacInMonth(m.p, A.ym), sk = sickInMonth(m.p, A.ym); tot.u += u; tot.sk += sk; const ab = paidMonth(m, A.ym), hourly = m.pay !== 'g'; if (hourly) { tot.abH += ab.min; tot.abR = (tot.abR || 0) + Math.round(ab.min / 60); }
     for (let k = 1; k <= n; k++) { const day = A.ym + '-' + p2(k), s = daySum(m.p, day, Date.now()); if (!s.n) continue; d++;
       if (s.e == null && day !== today()) open++; else { net += s.net || 0; pm += s.pm; }
       fix += D.events.filter(e => e.p === m.p && e.src === 'admin' && dkey(e.ots || e.ts) === day).length; }
     tot.d += d; tot.net += net; tot.pm += pm; tot.open += open; tot.fix += fix;
-    return `<tr><td><b>${esc(m.name)}</b></td><td class="r">${d}</td><td class="r"><b>${hmin(net)}</b></td>${hourly ? `<td class="r"><button class="btn" style="padding:6px 10px;min-height:0" onclick="copyStd(this,'${dec2(ab.min)}')" title="Zahl kopieren"><b>${dec2(ab.min)}</b></button></td>` : '<td class="r" title="Festgehalt">Gehalt</td>'}<td class="r">${hmin(pm)}</td><td class="r">${u ? nf(u) : '–'}</td><td class="r">${sk ? nf(sk) : '–'}</td><td class="r" style="${open ? 'color:var(--bad);font-weight:700' : ''}">${open || '–'}</td><td class="r">${fix || '–'}</td><td class="r"><button class="btn" onclick="nachweisPrint(${m.p})">PDF</button></td></tr>`; }).join('');
+    return `<tr><td><b>${esc(m.name)}</b></td><td class="r">${d}</td><td class="r"><b>${hmin(net)}</b></td>${hourly ? `<td class="r" style="white-space:nowrap"><button class="btn" style="padding:6px 10px;min-height:0" onclick="copyStd(this,'${dec2(ab.min)}')" title="Genaue Zahl kopieren">${dec2(ab.min)}</button> <button class="btn" style="padding:6px 10px;min-height:0" onclick="copyStd(this,'${rndH(ab.min)}')" title="Gerundet kopieren (volle Stunden)"><b>${rndH(ab.min)}</b></button></td>` : '<td class="r" title="Festgehalt">Gehalt</td>'}<td class="r">${hmin(pm)}</td><td class="r">${u ? nf(u) : '–'}</td><td class="r">${sk ? nf(sk) : '–'}</td><td class="r" style="${open ? 'color:var(--bad);font-weight:700' : ''}">${open || '–'}</td><td class="r">${fix || '–'}</td><td class="r"><button class="btn" onclick="nachweisPrint(${m.p})">PDF</button></td></tr>`; }).join('');
   return `<div class="ahead" style="margin:20px 0 6px"><div class="mnav"><button class="btn" onclick="A.ym=shiftYm(A.ym,-1);admin()">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn" onclick="A.ym=shiftYm(A.ym,1);admin()">›</button></div><div class="btns" style="margin:0"><button class="btn" onclick="nachweisPrint()">Stundennachweise (PDF)</button><button class="btn" onclick="monthCsv()">CSV exportieren</button></div></div>
    ${monthDevWarn(A.ym)}
-   <div class="group" style="padding:4px 14px"><table class="mtab"><tr><th>Mitarbeiter(in)</th><th class="r">Tage</th><th class="r">Netto (Std:Min)</th><th class="r">Abrechnung (Std)</th><th class="r">Pausen</th><th class="r">Urlaub</th><th class="r">Krank</th><th class="r">Offen</th><th class="r">Korr.</th><th></th></tr>${rows}
-   <tr class="sum"><td>Gesamt</td><td class="r">${tot.d}</td><td class="r">${hmin(tot.net)}</td><td class="r"><b>${dec2(tot.abH)}</b></td><td class="r">${hmin(tot.pm)}</td><td class="r">${tot.u ? nf(tot.u) : '–'}</td><td class="r">${tot.sk ? nf(tot.sk) : '–'}</td><td class="r">${tot.open || '–'}</td><td class="r">${tot.fix || '–'}</td><td></td></tr></table></div>
-   <p class="small"><b>Abrechnung (Std)</b> zählt nur die Zeit zwischen Öffnung und Ladenschluss abzüglich Pausen. Überstunden zählen nicht, Verspätung ist abgezogen, deine Entscheidungen sind berücksichtigt. Tippen kopiert die Zahl. Urlaub und Krank stehen separat, bei Festgehalt steht „Gehalt“. Tage ohne „Gehen“ (Offen) bitte vorher korrigieren.</p>`;
+   <div class="group" style="padding:4px 14px"><table class="mtab"><tr><th>Mitarbeiter(in)</th><th class="r">Tage</th><th class="r">Netto (Std:Min)</th><th class="r">Abrechnung (Std) · gerundet</th><th class="r">Pausen</th><th class="r">Urlaub</th><th class="r">Krank</th><th class="r">Offen</th><th class="r">Korr.</th><th></th></tr>${rows}
+   <tr class="sum"><td>Gesamt</td><td class="r">${tot.d}</td><td class="r">${hmin(tot.net)}</td><td class="r" style="white-space:nowrap">${dec2(tot.abH)} · <b>${tot.abR || 0}</b></td><td class="r">${hmin(tot.pm)}</td><td class="r">${tot.u ? nf(tot.u) : '–'}</td><td class="r">${tot.sk ? nf(tot.sk) : '–'}</td><td class="r">${tot.open || '–'}</td><td class="r">${tot.fix || '–'}</td><td></td></tr></table></div>
+   <p class="small"><b>Abrechnung (Std)</b> zählt nur die Zeit zwischen Öffnung und Ladenschluss abzüglich Pausen. Überstunden zählen nicht, Verspätung ist abgezogen, deine Entscheidungen sind berücksichtigt. Daneben fett die <b>gerundete</b> Zahl in vollen Stunden (ab 30 Minuten aufgerundet, sonst abgerundet) zum direkten Übernehmen in die Lohnabrechnung. Tippen kopiert die Zahl. Urlaub und Krank stehen separat, bei Festgehalt steht „Gehalt“. Tage ohne „Gehen“ (Offen) bitte vorher korrigieren.</p>`;
 }
 function vacDaysMap(p) { // Datum -> 1 / 0,5 (Personalplanung + genehmigt, noch nicht eingetragen)
   const mp = {}, sn = D.snap || {}, applied = new Set(sn.applied || []), m = D.team.find(x => x.p === p) || {};
@@ -1060,18 +1070,19 @@ const APP_IC = {
   dev: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>',
   fix: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   month: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  plan: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 16.5h2M11 16.5h2"/>',
   azb: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3V11M21.5 9v5"/>',
   meet: '<path d="M4 4.5h10a2 2 0 0 1 2 2V12a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M19 8.5h1a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2h-1v3l-3.5-3H12"/>',
   team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.3.2 4.2 1.8 5 4.8"/>',
   log: '<path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5M4 6h.01M4 12h.01M4 18h.01"/>',
   set: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
 };
-const APPS = [['status', 'Heute'], ['vac', 'Urlaub & Krank'], ['dev', 'Abweichungen'], ['fix', 'Korrekturen'], ['month', 'Zeitnachweis'], ['azb', 'Ausbildung'], ['meet', 'Besprechung'], ['team', 'Team'], ['log', 'Protokoll'], ['set', 'Einstellungen']];
+const APPS = [['status', 'Heute'], ['vac', 'Urlaub & Krank'], ['plan', 'Planung'], ['dev', 'Abweichungen'], ['fix', 'Korrekturen'], ['month', 'Zeitnachweis'], ['azb', 'Ausbildung'], ['meet', 'Besprechung'], ['team', 'Team'], ['log', 'Protokoll'], ['set', 'Einstellungen']];
 const APP_T = Object.assign(Object.fromEntries(APPS), { sick: 'Urlaub & Krank' });
 const appIc = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${APP_IC[k]}</svg>`;
 function appBadge(k) {
   if (k === 'status') return issues().length; if (k === 'vac') return vacOpenN(); if (k === 'dev') return devOpenN();
-  if (k === 'meet') return meetOpenAcks() + reqOpen().length; if (k === 'set') return syncLine().cls === 'bad' ? 1 : 0; return 0;
+  if (k === 'meet') return meetOpenAcks() + reqOpen().length; if (k === 'plan') return planPendN(); if (k === 'set') return syncLine().cls === 'bad' ? 1 : 0; return 0;
 }
 function launchGrid() {
   const apps = APPS.filter(([k]) => !(PHONE && k === 'team' && D.team.length));
@@ -1173,6 +1184,48 @@ function meetClose(mid) {
 function meetBack(mid) {
   const m = meetById(mid); if (!m || m.closed || !confirm('Besprechung abbrechen? Die Themen bleiben gesammelt.')) return;
   m.del = true; mBump(m); mNotes().filter(n => n.mid === mid).forEach(n => { n.mid = null; mBump(n); }); A.mv = null; store(true); admin('meet');
+}
+/* ---------- Planung (nur Salonleitung): Monatsplan aus der Personalplanung am Mac, Änderungen gehen per Abgleich zurück ---------- */
+const PL = { A: ['A', 'pa', 'Arbeit'], SF: ['A', 'pa', 'Arbeit'], Z: ['A+', 'pz', 'Zusätzlich im Salon'], H: ['½U', 'ph', 'Arbeit + ½ Urlaub'], BS: ['BS', 'pb', 'Berufsschule'], U: ['U', 'pu', 'Urlaub'], K: ['K', 'pk', 'Krank'],
+  F: ['F', 'pf', 'Feiertag'], B: ['BF', 'pf', 'Betriebsferien'], X: ['–', 'px', 'Abwesend'], FR: ['fr', 'px', 'Frei'], '': ['', 'p0', 'frei'], '-': ['', 'p0', ''] };
+const PL_SET = [['Z', 'Im Salon (zusätzlich)'], ['BS', 'Berufsschule'], ['FR', 'Frei'], ['', 'Wie geplant']];
+const utcD = ds => Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10));
+const planPend = r => !!r && ((((D.grid || {}).ed) || {})[r.id] || 0) < (r.rev || 1);
+const planPendN = () => (D.planEd || []).filter(planPend).length;
+function gridCode(row, day) { const g = D.grid, i = Math.round((utcD(day) - utcD(g.from)) / 864e5); return i >= 0 && i < row.c.length ? String(row.c[i] || '').replace('*', '') : '-'; }
+function planSet(p, day, code) {
+  const row = ((D.grid || {}).rows || []).find(r => r.p === p); if (!row) return; D.planEd = D.planEd || [];
+  const id = p + '|' + day; let r = D.planEd.find(x => x.id === id);
+  if (!r) { r = { id, p, name: row.name, day, code, ts: Date.now(), rev: 1, dev: D.device }; D.planEd.push(r); }
+  else Object.assign(r, { code, ts: Date.now(), rev: (r.rev || 1) + 1, dev: D.device });
+  logx(`Planung: ${row.name} ${dsh(day)} → ${code ? PL[code][2] : 'wie geplant'}`); A.pc = null; store(true); admin('plan');
+}
+function aPlan() {
+  const g = D.grid;
+  if (!g || !Array.isArray(g.rows)) return `<div class="group" style="padding:18px"><b>Noch kein Plan vom Mac</b><p class="small" style="margin:6px 0 0">Der Monatsplan kommt aus der Personalplanung am Mac. Sobald sie dort einmal geöffnet war, erscheint er hier beim nächsten Abgleich.</p></div>`;
+  const last = addDay(g.from, g.days - 1), t = today();
+  if (!A.pym || A.pym < g.from.slice(0, 7) || A.pym > last.slice(0, 7)) A.pym = t.slice(0, 7) >= g.from.slice(0, 7) && t.slice(0, 7) <= last.slice(0, 7) ? t.slice(0, 7) : g.from.slice(0, 7);
+  const [Y, M] = A.pym.split('-').map(Number), n = new Date(Y, M, 0).getDate(), days = []; for (let k = 1; k <= n; k++) days.push(A.pym + '-' + p2(k));
+  const ed = {}; (D.planEd || []).forEach(r => { ed[r.id] = r; });
+  const prev = shiftYm(A.pym, -1), next = shiftYm(A.pym, 1), canP = prev >= g.from.slice(0, 7), canN = next <= last.slice(0, 7);
+  const head = days.map(d => { const w = wdMon(d); return `<th class="${w >= 5 ? 'we' : ''}${d === t ? ' td' : ''}">${WDS[w].slice(0, 2)}<br>${d === t ? '<b>' + Number(d.slice(8)) + '</b>' : Number(d.slice(8))}</th>`; }).join('');
+  const rows = g.rows.map(row => `<tr><td class="nm">${esc(row.name)}</td>${days.map(d => {
+    const r = ed[row.p + '|' + d], pend = planPend(r), base = gridCode(row, d), c = pend ? (r.code || base) : base, st = PL[c] || PL[''], id = row.p + '|' + d;
+    const can = base !== '-' && !['F', 'B'].includes(base);
+    return `<td><button class="pgc ${st[1]}${A.pc === id ? ' sel' : ''}" ${can ? `onclick="A.pc=A.pc==='${id}'?null:'${id}';admin('plan')"` : 'disabled'} title="${esc(row.name + ', ' + dsh(d) + ': ' + (st[2] || 'frei') + (pend ? ' (wartet auf den Mac)' : ''))}">${st[0]}${pend ? '<span class="pd"></span>' : ''}</button></td>`; }).join('')}</tr>`).join('');
+  let edit = '';
+  if (A.pc) { const [ps, d] = A.pc.split('|'), p = Number(ps), row = g.rows.find(x => x.p === p);
+    if (row && d.slice(0, 7) === A.pym) { const r = ed[A.pc], base = gridCode(row, d), pend = planPend(r);
+      edit = `<div class="group" style="padding:14px 16px;margin-top:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><b>${esc(row.name)} · ${dsh(d)}</b><span class="small">Im Plan: ${esc((PL[base] || PL[''])[2] || 'frei')}${pend ? ` · geändert auf <b>${esc(r.code ? PL[r.code][2] : 'wie geplant')}</b>, wartet auf den Mac` : ''}</span></div>
+        <div class="btns" style="margin:12px 0 0;flex-wrap:wrap">${PL_SET.map(([c, l]) => `<button class="btn${pend && (r.code || '') === c ? ' pri' : ''}" onclick="planSet(${p},'${d}','${c}')">${l}</button>`).join('')}</div>
+        <p class="small" style="margin:10px 0 0">Urlaub und Krank trägst du wie gewohnt unter „Urlaub &amp; Krank“ ein. Die Änderung gilt, sobald der Mac sie übernommen hat.</p></div>`; } }
+  const leg = ['A', 'Z', 'BS', 'U', 'H', 'K', 'F', 'FR'].map(c => `<span><i class="pgc ${PL[c][1]}">${PL[c][0]}</i>${PL[c][2]}</span>`).join('');
+  const pn = planPendN();
+  return `<div class="ahead" style="margin:20px 0 10px"><div class="mnav"><button class="btn" ${canP ? `onclick="A.pym='${prev}';A.pc=null;admin('plan')"` : 'disabled'}>‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn" ${canN ? `onclick="A.pym='${next}';A.pc=null;admin('plan')"` : 'disabled'}>›</button></div><span class="small">Stand vom Mac: ${D.gridAt ? dfmt(dkey(D.gridAt)) + ', ' + hm(D.gridAt) : '–'}</span></div>
+   ${pn ? `<div class="note" style="margin:0 0 12px"><b>${pn}</b> Änderung${pn === 1 ? '' : 'en'} warte${pn === 1 ? 't' : 'n'} auf den Mac (oranger Punkt). Sie werden übernommen, sobald die Personalplanung am Mac geöffnet ist.</div>` : ''}
+   <div class="group" style="padding:10px 10px 8px"><div class="pgw"><table class="pgt"><tr><th></th>${head}</tr>${rows}</table></div></div>
+   ${edit}<div class="pleg">${leg}</div>
+   <p class="small">Tippe auf einen Tag, um ihn zu ändern: zusätzlich im Salon, Berufsschule (z. B. Nachholtag) oder frei. Stunden, Lohn und Nachweise bleiben am Mac.</p>`;
 }
 function aMeet() {
   const all = mMeets(), cur = all.find(m => m.id === A.mv), open = mNotes().filter(n => !n.mid).sort((a, b) => a.ts - b.ts);
@@ -1298,6 +1351,7 @@ function sickDel(id) {
 const DEV_FROM = '2026-11-25', DEV_TOL = 10, DEV_NOSHOW = 30; // Vergleich ab diesem Tag; Toleranz in Minuten
 const DEV_DEC = { unpaid: 'unbezahlt', paid: 'bezahlt', off: 'kein Dienst / getauscht', info: 'Notiz' };
 const dec2 = min => (Math.round(min / 60 * 100) / 100).toFixed(2).replace('.', ',');
+const rndH = min => String(Math.round(min / 60)); // volle Stunden, kaufmännisch gerundet (ab 30 Min aufrunden) – für die Lohnabrechnung
 function winOf(day) { const h = hoursOf(day); if (!h.a1) return null; const e = closeOf(day); if (!e) return null; return { s: tsAt(day, h.a1), e, L: lunchOf(day) }; }
 function planCode(p, day) { const pl = D.snap && D.snap.plan && D.snap.plan[p]; return (pl && pl[day]) || ''; }
 function devRec(p, day, kind) { return (D.dev || []).find(x => x.id === p + '|' + day + '|' + kind && !x.del) || null; }
@@ -1414,7 +1468,7 @@ function nachweisHtml(m, ym) {
     const note = [devNoteText(m.p, day), kk ? (s.n || kk !== 1 ? '½ Krank' : 'Krank') : '', u ? (s.n || u !== 1 ? '½ Urlaub' : 'Urlaub') : '', isOpen ? 'Gehen fehlt' : '', fixed ? 'korrigiert' : ''].filter(Boolean).join(', ');
     rows += `<tr><td>${dfmt(day)}</td><td>${WDS[wdMon(day)]}</td><td>${s.b ? hm(s.b) : ''}</td><td>${s.n ? (s.e ? hm(s.e) : 'offen') : ''}</td><td class="r">${s.e ? s.pm : ''}</td><td class="r">${s.e && s.net != null ? hmin(s.net) : ''}</td><td>${note}</td></tr>`;
   }
-  const ab = paidMonth(m, ym), abRow = m.pay === 'g' ? '' : `<tr style="font-weight:700"><td colspan="5">Abrechnungsstunden (nur Zeit zwischen Öffnung und Ladenschluss)</td><td class="r">${hmin(ab.min)}</td><td>${dec2(ab.min)} Std dezimal</td></tr>`;
+  const ab = paidMonth(m, ym), abRow = m.pay === 'g' ? '' : `<tr style="font-weight:700"><td colspan="5">Abrechnungsstunden (nur Zeit zwischen Öffnung und Ladenschluss)</td><td class="r">${hmin(ab.min)}</td><td>${dec2(ab.min)} Std dezimal · gerundet ${rndH(ab.min)} Std</td></tr>`;
   const now = new Date();
   return `<div class="ns"><h1>Stundennachweis ${MONTHS[M - 1]} ${Y}</h1><div>SVNC Hair &amp; Beauty · <b>${esc(m.name)}</b>${m.role ? ' · ' + esc(m.role) : ''}</div>
   <table><tr><th>Datum</th><th>Tag</th><th>Kommen</th><th>Gehen</th><th class="r">Pause (Min)</th><th class="r">Arbeitszeit (Std:Min)</th><th>Bemerkung</th></tr>${rows || '<tr><td colspan="7">Keine Zeiten in diesem Monat.</td></tr>'}
@@ -1455,7 +1509,7 @@ function applyPlan(o, at) { // Team, Kalender, Öffnungszeiten und Plan-Stand au
   D.team = o.team.map((x, i) => ({ p: i, name: x.name, role: x.role, jug: !!x.jug, birth: x.birth || '', zeit: x.zeit, entry: x.entry, exit: x.exit, days: x.days, v26: x.v26, v27: x.v27 }))
     .filter(x => x.name && x.zeit && (!x.entry || x.entry <= t) && (!x.exit || x.exit >= t)).map(({ p, name, role, jug, birth, entry, days, v26, v27 }) => ({ p, name, role, jug, birth, entry, days, v26, v27, pay: oldPay[name] || 'h' }));
   D.cal = { holidays: (o.holidays || []).map(h => (h && h.date) || h), closures: o.closures || [], school: o.school || [] };
-  D.snap = o.vacSnap || null; D.teamAt = Date.now(); D.planAt = at || 0; if (o.vacAdj) D.vacAdj = mergeAdj(D.vacAdj, o.vacAdj);
+  D.snap = o.vacSnap || null; D.teamAt = Date.now(); D.planAt = at || 0; if (o.planGrid && Array.isArray(o.planGrid.rows)) { D.grid = o.planGrid; D.gridAt = at || Date.now(); } if (o.vacAdj) D.vacAdj = mergeAdj(D.vacAdj, o.vacAdj);
   if (Array.isArray(o.hours) && o.hours.length === 7) D.hours = o.hours.map(h => ({ a1: h.a1, a2: h.a2, b1: h.b1, b2: h.b2 }));
   logx('Team geladen: ' + D.team.map(m => m.name).join(', ')); store(true);
 }
@@ -1492,6 +1546,8 @@ function mergeObj(o) {
   (o.sick || []).forEach(r => { const c = sm.get(r.id); if (!c) { D.sick.push(r); n++; } else if ((r.rev || 1) > (c.rev || 1)) { Object.assign(c, r); n++; } });
   D.dev = D.dev || []; const dvm = new Map(D.dev.map(r => [r.id, r]));
   (o.dev || []).forEach(r => { const c = dvm.get(r.id); if (!c) { D.dev.push(r); n++; } else if ((r.rev || 1) > (c.rev || 1)) { Object.assign(c, r); n++; } });
+  D.planEd = D.planEd || []; const pem = new Map(D.planEd.map(r => [r.id, r])); // Planung (Salonleitung): neuere Änderung je Person und Tag gewinnt
+  (o.planEd || []).forEach(r => { const c = pem.get(r.id); if (!c) { D.planEd.push(r); n++; } else if ((r.rev || 1) > (c.rev || 1)) { Object.assign(c, r); n++; } });
   const td = o.teamData; // Team und Plan-Stand: die neuere Version gewinnt; ohne eigenes Team wird es übernommen
   if (td && Array.isArray(td.team) && td.team.length && (!D.team.length || (td.at || 0) > (D.teamAt || 0))) { D.team = td.team; if (td.cal) D.cal = td.cal; if (Array.isArray(td.hours)) D.hours = td.hours; D.snap = td.snap || D.snap || null; D.teamAt = td.at || 1; n++; }
   if (td && (td.planAt || 0) > (D.planAt || 0)) D.planAt = td.planAt;
