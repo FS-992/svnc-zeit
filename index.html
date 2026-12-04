@@ -376,7 +376,7 @@ let D;
 function load() {
   try { D = JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { D = null; }
   if (!D) D = { team: [], pins: {}, admin: '', salt: rnd(16), events: [], device: 'iPad-' + rnd(4), lastExport: 0, fails: {} };
-  D.fails = D.fails || {}; D.log = D.log || []; D.unsynced = D.unsynced || 0; D.hours = D.hours || null; D.vacReqs = D.vacReqs || []; D.vacAdj = D.vacAdj || {}; D.sick = D.sick || []; D.dev = D.dev || [];
+  D.fails = D.fails || {}; D.log = D.log || []; D.unsynced = D.unsynced || 0; D.hours = D.hours || null; if (D.hours && D.hours[5] && !('j1' in D.hours[5])) D.planAt = 0; D.vacReqs = D.vacReqs || []; D.vacAdj = D.vacAdj || {}; D.sick = D.sick || []; D.dev = D.dev || [];
   if ((D.team || []).length && !D.teamAt) { D.teamAt = 1; D.unsynced = (D.unsynced || 0) + 1; try { localStorage.setItem(LS, JSON.stringify(D)); } catch (e) {} } // Team einmal nach OneDrive geben
 }
 function store(changed) { if (changed) D.unsynced = (D.unsynced || 0) + 1; try { localStorage.setItem(LS, JSON.stringify(D)); } catch (e) { alert('Speichern auf diesem Gerät nicht möglich!'); } if (changed) autoQueue(); }
@@ -391,6 +391,8 @@ async function hash(s) {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 /* ---------- Tagesauswertung inkl. fester Mittagspause ---------- */
+function jugTimes(day) { const h = hoursOf(day); if ('j1' in h) return h.j1 && h.j2 ? [h.j1, h.j2] : null; return wdMon(day) === 5 ? ['11:00', '11:30'] : null; } // Pause für Jugendliche laut Plan (Sa; Standard 11:00–11:30)
+function jugPauseOf(p, day) { const t = jugTimes(day), m = D.team.find(x => x.p === p); return t && m && jugAt(m, day) ? [tsAt(day, t[0]), tsAt(day, t[1])] : null; }
 const hoursOf = day => ((D.hours || DEF_HOURS)[wdMon(day)]) || {};
 function lunchOf(day) { const h = hoursOf(day); return h.a2 && h.b1 ? [tsAt(day, h.a2), tsAt(day, h.b1)] : null; }
 function closeOf(day) { const h = hoursOf(day); const c = h.b2 || h.a2; return c ? tsAt(day, c) : null; }
@@ -414,6 +416,8 @@ function daySum(p, day, now) {
   if (r.b == null || end == null) return r;
   const L = lunchOf(day); // feste Salon-Mittagspause Di–Fr
   if (L) { const a = Math.max(L[0], r.b), z = Math.min(L[1], end); if (z > a) { iv.push([a, z]); } }
+  const J = L ? null : jugPauseOf(p, day); // Jugendliche: Samstagspause laut Plan, wenn nicht selbst gestempelt und länger als 4,5 Std. da
+  if (J && iv.reduce((t, v) => t + Math.max(0, v[1] - v[0]), 0) < 900000 && end - r.b > 16200000) { const a = Math.max(J[0], r.b), z = Math.min(J[1], end); if (z > a) { iv.push([a, z]); r.jp = Math.round((z - a) / 60000); } }
   iv.sort((x, y) => x[0] - y[0]); const mg = [];
   iv.forEach(v => { if (v[1] <= v[0]) return; const t = mg[mg.length - 1]; if (t && v[0] <= t[1]) t[1] = Math.max(t[1], v[1]); else mg.push([v[0], v[1]]); });
   r.mg = mg; const pauseMs = mg.reduce((s, v) => s + v[1] - v[0], 0);
@@ -730,7 +734,7 @@ function mine(p) {
   const m = D.team.find(x => x.p === p), rows = [], dh = devHints(addDay(today(), -31), today(), p);
   for (let k = 0; k < 31; k++) { const day = dkey(Date.now() - k * 86400000), s = daySum(p, day, Date.now()); if (!s.n) continue;
     rows.push(`<tr><td>${WDS[wdMon(day)]}, ${dfmt(day)}${dh.filter(h => h.day === day && !h.info && h.kind !== 'noshow').map(h => `<div class="small" style="color:var(--warn)">${devText(h)}</div>`).join('')}</td><td>${s.b ? hm(s.b) : ''}</td><td>${s.e ? hm(s.e) : '<span style="color:var(--bad)">offen</span>'}</td><td class="r">${s.pm}</td><td class="r"><b>${s.net == null ? '' : hmin(s.net)}</b></td></tr>`); }
-  modal(`<h3>Meine Zeiten</h3><div class="sub">${esc(m.name)} · letzte 31 Tage. Di–Fr wird die Mittagspause 13–14 Uhr automatisch berücksichtigt.</div>${devCounter(p)}
+  modal(`<h3>Meine Zeiten</h3><div class="sub">${esc(m.name)} · letzte 31 Tage. Di–Fr wird die Mittagspause 13–14 Uhr automatisch berücksichtigt.${jugTimes('2026-12-05') && m && jugAt(m, today()) ? ` Samstags wird deine Pause (${jugTimes('2026-12-05')[0]}–${jugTimes('2026-12-05')[1]}) automatisch abgezogen, wenn du keine eigene stempelst.` : ''}</div>${devCounter(p)}
    <table><tr><th>Tag</th><th>Kommen</th><th>Gehen</th><th class="r">Pause (Min.)</th><th class="r">Netto (Std.)</th></tr>${rows.join('') || '<tr><td colspan=5 class="small">Keine Stempelungen.</td></tr>'}</table>
    <button class="act sec" style="width:100%;margin-top:18px" onclick="actions(${p})">Zurück</button>`, true);
   idle(60);
@@ -1385,7 +1389,7 @@ function devText(h) {
 }
 function paidMin(m, day) { // Minuten für die Abrechnung: nur Zeit zwischen Öffnung und Ladenschluss. null = Schicht ohne „Gehen“
   const s = daySum(m.p, day, Date.now()), w = winOf(day), paid = k => { const r = devRec(m.p, day, k); return !!r && r.dec === 'paid'; };
-  if (!s.n) return w && paid('noshow') ? Math.round((w.e - w.s - (w.L ? w.L[1] - w.L[0] : 0)) / 60000) : 0;
+  if (!s.n) return w && paid('noshow') ? Math.round((w.e - w.s - (w.L ? w.L[1] - w.L[0] : 0) - (jugPauseOf(m.p, day) ? (jugPauseOf(m.p, day)[1] - jugPauseOf(m.p, day)[0]) : 0)) / 60000) : 0;
   if (s.e == null) return day === today() ? 0 : null;
   if (!w) return s.net || 0;
   let b = s.b, e = s.e; if (paid('late')) b = Math.min(b, w.s); if (paid('early')) e = Math.max(e, w.e);
@@ -1474,7 +1478,7 @@ function nachweisHtml(m, ym) {
   <table><tr><th>Datum</th><th>Tag</th><th>Kommen</th><th>Gehen</th><th class="r">Pause (Min)</th><th class="r">Arbeitszeit (Std:Min)</th><th>Bemerkung</th></tr>${rows || '<tr><td colspan="7">Keine Zeiten in diesem Monat.</td></tr>'}
   <tr style="font-weight:700"><td colspan="5">Summe (${d} Arbeitstage${uTot ? ', ' + nf(uTot) + ' Urlaubstage' : ''}${kTot ? ', ' + nf(kTot) + (kTot === 1 ? ' Krankheitstag' : ' Krankheitstage') : ''})</td><td class="r">${hmin(net)}</td><td>${dec1(net / 60)} Std dezimal</td></tr>${abRow}</table>
   ${open ? `<div style="color:#b00020">Hinweis: ${open} Tag(e) ohne „Gehen“ sind in der Summe nicht enthalten.</div>` : ''}
-  <div style="font-size:11px;color:#555">Arbeitszeit = Anwesenheit abzüglich Pausen (inkl. fester Mittagspause). Abrechnungsstunden zählen nur die Zeit zwischen Öffnung und Ladenschluss. Erfasst mit der SVNC Zeiterfassung; „korrigiert“ = nachträglich von der Salonleitung angepasst.</div>
+  <div style="font-size:11px;color:#555">Arbeitszeit = Anwesenheit abzüglich Pausen (inkl. fester Mittagspause; für Jugendliche samstags die Pause laut Plan, sofern keine eigene gestempelt wurde). Abrechnungsstunden zählen nur die Zeit zwischen Öffnung und Ladenschluss. Erfasst mit der SVNC Zeiterfassung; „korrigiert“ = nachträglich von der Salonleitung angepasst.</div>
   <div class="sig"><div>Datum, Unterschrift Mitarbeiter(in)</div><div>Datum, Unterschrift Arbeitgeber</div></div>
   <div style="font-size:10px;color:#777;margin-top:10px">Erstellt am ${dfmt(dkey(now.getTime()))}, ${hm(now.getTime())} Uhr</div></div>`;
 }
@@ -1510,7 +1514,7 @@ function applyPlan(o, at) { // Team, Kalender, Öffnungszeiten und Plan-Stand au
     .filter(x => x.name && x.zeit && (!x.entry || x.entry <= t) && (!x.exit || x.exit >= t)).map(({ p, name, role, jug, birth, entry, days, v26, v27 }) => ({ p, name, role, jug, birth, entry, days, v26, v27, pay: oldPay[name] || 'h' }));
   D.cal = { holidays: (o.holidays || []).map(h => (h && h.date) || h), closures: o.closures || [], school: o.school || [] };
   D.snap = o.vacSnap || null; D.teamAt = Date.now(); D.planAt = at || 0; if (o.planGrid && Array.isArray(o.planGrid.rows)) { D.grid = o.planGrid; D.gridAt = at || Date.now(); } if (o.vacAdj) D.vacAdj = mergeAdj(D.vacAdj, o.vacAdj);
-  if (Array.isArray(o.hours) && o.hours.length === 7) D.hours = o.hours.map(h => ({ a1: h.a1, a2: h.a2, b1: h.b1, b2: h.b2 }));
+  if (Array.isArray(o.hours) && o.hours.length === 7) D.hours = o.hours.map(h => ({ a1: h.a1, a2: h.a2, b1: h.b1, b2: h.b2, j1: h.j1 || '', j2: h.j2 || '' }));
   logx('Team geladen: ' + D.team.map(m => m.name).join(', ')); store(true);
 }
 function loadTeam(inp) {
