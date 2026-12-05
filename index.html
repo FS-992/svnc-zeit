@@ -1354,7 +1354,7 @@ function sickDel(id) {
 /* ---------- Soll-Ist: Abweichungen, Entscheidungen, Abrechnungsstunden ---------- */
 const DEV_FROM = '2026-11-25', DEV_TOL = 10, DEV_NOSHOW = 30, DEV_OVER = 30; // Vergleich ab diesem Tag; Toleranz in Minuten
 const DEV_DEC = { unpaid: 'unbezahlt', paid: 'bezahlt', off: 'kein Dienst / getauscht', info: 'Notiz' };
-const decLbl = (kind, dec) => kind === 'over' ? ({ unpaid: 'nicht angerechnet', paid: 'als Überstunde angerechnet' }[dec] || DEV_DEC[dec]) : DEV_DEC[dec];
+const decLbl = (kind, dec, r) => kind === 'over' ? ({ unpaid: 'nicht angerechnet', paid: 'als Überstunde angerechnet' + (r && r.credit != null ? ` (${r.credit} Min)` : '') }[dec] || DEV_DEC[dec]) : DEV_DEC[dec];
 const dec2 = min => (Math.round(min / 60 * 100) / 100).toFixed(2).replace('.', ',');
 const rndH = min => String(Math.round(min / 60)); // volle Stunden, kaufmännisch gerundet (ab 30 Min aufrunden) – für die Lohnabrechnung
 function winOf(day) { const h = hoursOf(day); if (!h.a1) return null; const e = closeOf(day); if (!e) return null; return { s: tsAt(day, h.a1), e, L: lunchOf(day) }; }
@@ -1396,7 +1396,7 @@ function paidMin(m, day) { // Minuten für die Abrechnung: nur Zeit zwischen Öf
   if (s.e == null) return day === today() ? 0 : null;
   if (!w) return s.net || 0;
   let b = s.b, e = s.e; if (paid('late')) b = Math.min(b, w.s); if (paid('early')) e = Math.max(e, w.e);
-  b = Math.max(b, w.s); if (!paid('over')) e = Math.min(e, w.e); if (e <= b) return 0;
+  b = Math.max(b, w.s); if (!paid('over')) e = Math.min(e, w.e); else { const cr = devRec(m.p, day, 'over').credit; if (cr != null) e = Math.min(e, w.e + cr * 60000); } if (e <= b) return 0;
   const iv = (s.mg || []).map(x => [x[0], x[1]]); if (w.L) iv.push([w.L[0], w.L[1]]);
   iv.sort((x, y) => x[0] - y[0]); let pa = 0, cur = null;
   iv.forEach(v => { const a = Math.max(v[0], b), z = Math.min(v[1], e); if (z <= a) return; if (cur && a <= cur[1]) cur[1] = Math.max(cur[1], z); else { if (cur) pa += cur[1] - cur[0]; cur = [a, z]; } });
@@ -1405,12 +1405,12 @@ function paidMin(m, day) { // Minuten für die Abrechnung: nur Zeit zwischen Öf
 }
 function paidMonth(m, ym) { const n = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); let min = 0, open = 0; for (let k = 1; k <= n; k++) { const v = paidMin(m, ym + '-' + p2(k)); if (v == null) open++; else min += v; } return { min, open }; }
 function devNoteText(p, day) { // für den Stundennachweis: Abweichung und Entscheidung, ohne Grund
-  return devHints(day, day, p).filter(h => !h.info && h.day === day).map(h => (h.kind === 'late' ? `Beginn ${hm(h.at)} statt ${hm(h.soll)}` : h.kind === 'early' || h.kind === 'over' ? `Gegangen ${hm(h.at)} statt ${hm(h.soll)}` : 'Nicht erschienen') + (h.rec ? ' – ' + decLbl(h.kind, h.rec.dec) : '')).join('; ');
+  return devHints(day, day, p).filter(h => !h.info && h.day === day).map(h => (h.kind === 'late' ? `Beginn ${hm(h.at)} statt ${hm(h.soll)}` : h.kind === 'early' || h.kind === 'over' ? `Gegangen ${hm(h.at)} statt ${hm(h.soll)}` : 'Nicht erschienen') + (h.rec ? ' – ' + decLbl(h.kind, h.rec.dec, h.rec) : '')).join('; ');
 }
 function devCsv(m, day) { // Soll-Beginn, Soll-Ende, Abrechnung Std, Abweichung, Entscheidung, Grund
   const w = winOf(day), pm = paidMin(m, day), hs = devHints(day, day, m.p).filter(h => h.day === day && !h.info), recs = devDay(m.p, day).filter(r => r.dec !== 'info' || true);
   const clean = x => String(x || '').replace(/[;\r\n]+/g, ' ').trim();
-  return [w ? hm(w.s) : '', w ? hm(w.e) : '', pm == null ? '' : dec2(pm), hs.map(devText).join(' | '), recs.map(r => decLbl(r.kind, r.dec)).join(' | '), recs.map(r => clean(r.text)).filter(Boolean).join(' | ')];
+  return [w ? hm(w.s) : '', w ? hm(w.e) : '', pm == null ? '' : dec2(pm), hs.map(devText).join(' | '), recs.map(r => decLbl(r.kind, r.dec, r)).join(' | '), recs.map(r => clean(r.text)).filter(Boolean).join(' | ')];
 }
 function devCounter(p) { const t = today(), n = devHints(t.slice(0, 8) + '01', t, p).filter(h => h.kind === 'late').length; return `<div class="small" style="margin:-4px 0 12px">Zu spät im ${MONTHS[+t.slice(5, 7) - 1]}: <b>${n}</b></div>`; }
 function monthDevWarn(ym) { const f = ym + '-01', l = ym + '-' + p2(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()), n = devHints(f, l).filter(h => !h.rec && !h.info).length;
@@ -1425,10 +1425,11 @@ function devCard(h) {
       : [['unpaid', h.kind === 'late' ? 'Unbezahlt: die Stunden fehlen' : 'Unbezahlt: nur gestempelte Zeit'], ['paid', 'Bezahlt: bis zur Soll-Zeit gutschreiben (z. B. Salon früher zu, Arzt)']];
     const cur = r ? r.dec : (h.kind === 'late' || h.kind === 'over' ? 'unpaid' : '');
     const editor = !ed ? '' : `<div style="padding:4px 16px 14px">${opts.map(([v, l]) => `<label class="small" style="display:flex;gap:8px;align-items:center;margin:8px 0;color:var(--ink)"><input type="radio" name="dv-dec" value="${v}"${cur === v ? ' checked' : ''}> ${l}</label>`).join('')}
+      ${h.kind === 'over' ? `<div class="small" style="margin:4px 0 8px;color:var(--ink)">Davon als Arbeitszeit anrechnen: <input id="dv-min" type="number" inputmode="numeric" min="1" max="${h.min}" value="${r && r.credit != null ? r.credit : h.min}" style="width:72px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);font:inherit;background:var(--card);color:var(--ink)"> von ${h.min} Min (der Rest zählt nicht, z. B. privat)</div>` : ''}
       <textarea id="dv-text" rows="2" placeholder="${h.kind === 'bs' ? 'Notiz (optional)' : h.kind === 'over' ? 'Grund (bei Überstunde Pflicht, sonst optional)' : 'Grund (z. B. verschlafen, Salon früher geschlossen)'}" style="width:100%;margin-top:6px;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;background:var(--card);color:var(--ink)">${esc(r ? r.text : '')}</textarea>
       <div class="small" id="dv-err" style="color:var(--bad);min-height:18px"></div>
       <div class="btns"><button class="btn pri" onclick="devSave(${h.p},'${h.day}','${h.kind}')">Speichern</button>${r ? `<button class="btn danger" onclick="devClear('${id}')">Entscheidung zurücknehmen</button>` : ''}</div></div>`;
-    return `<div class="row"><div style="display:flex;gap:12px;align-items:center"><span class="dot ${solved ? 'ok' : 'warn'}"></span><div><div class="t">${esc(h.name)} · ${WDS[wdMon(h.day)]}, ${dfmt(h.day)}</div><div class="d">${devText(h)}${r ? ` · <b>${decLbl(h.kind, r.dec)}</b>${r.text ? ': ' + esc(r.text) : ''}` : ''}</div></div></div>
+    return `<div class="row"><div style="display:flex;gap:12px;align-items:center"><span class="dot ${solved ? 'ok' : 'warn'}"></span><div><div class="t">${esc(h.name)} · ${WDS[wdMon(h.day)]}, ${dfmt(h.day)}</div><div class="d">${devText(h)}${r ? ` · <b>${decLbl(h.kind, r.dec, r)}</b>${r.text ? ': ' + esc(r.text) : ''}` : ''}</div></div></div>
       <button class="btn${solved ? '' : ' pri'}" onclick="A.dv=${ed ? 'null' : `'${id}'`};admin()">${ed ? 'Schließen' : r ? 'Ändern' : h.info ? 'Notiz' : 'Entscheiden'}</button></div>${editor}`;
 }
 function devInline() {
@@ -1442,16 +1443,17 @@ function aDev() {
   const open = hs.filter(h => !h.rec && !h.info), done = hs.filter(h => h.rec || h.info).slice(0, 40), card = devCard;
   return `<div class="gt">Warten auf deine Entscheidung</div><div class="group">${open.map(card).join('') || '<div class="row"><div style="display:flex;gap:12px;align-items:center"><span class="dot ok"></span><div class="t">Keine offenen Abweichungen</div></div></div>'}</div>
    ${done.length ? `<div class="gt">Entschieden und Hinweise</div><div class="group">${done.map(card).join('')}</div>` : ''}
-   <p class="small">Verglichen wird ab dem ${dfmt(DEV_FROM)} mit den Öffnungszeiten, ab ${DEV_TOL} Minuten Abweichung, nur an Arbeitstagen laut Plan (ohne Urlaub, Krank und Berufsschule). <b>Unbezahlt</b>: es zählt nur die gestempelte Zeit. <b>Bezahlt</b>: die fehlende Zeit bis zur Soll-Zeit wird für die Abrechnung gutgeschrieben. <b>Überstunden</b>: Die Zeit zählt immer erst ab Öffnung. Bleibt jemand ${DEV_OVER} Minuten oder länger nach Ladenschluss, erscheint hier ein Hinweis; die Zeit nach Ladenschluss zählt nur, wenn du sie als Überstunde anrechnest. Der Grund steht in der CSV, nicht im Stundennachweis der Mitarbeiterin.</p>`;
+   <p class="small">Verglichen wird ab dem ${dfmt(DEV_FROM)} mit den Öffnungszeiten, ab ${DEV_TOL} Minuten Abweichung, nur an Arbeitstagen laut Plan (ohne Urlaub, Krank und Berufsschule). <b>Unbezahlt</b>: es zählt nur die gestempelte Zeit. <b>Bezahlt</b>: die fehlende Zeit bis zur Soll-Zeit wird für die Abrechnung gutgeschrieben. <b>Überstunden</b>: Die Zeit zählt immer erst ab Öffnung. Bleibt jemand ${DEV_OVER} Minuten oder länger nach Ladenschluss, erscheint hier ein Hinweis; die Zeit nach Ladenschluss zählt nur, wenn du sie als Überstunde anrechnest. Du kannst auch nur einen Teil anrechnen (z. B. 30 von 60 Minuten). Der Grund steht in der CSV, nicht im Stundennachweis der Mitarbeiterin.</p>`;
 }
 function devSave(p, day, kind) {
   const sel = document.querySelector('input[name="dv-dec"]:checked'), text = ($('#dv-text').value || '').trim(), err = x => { $('#dv-err').textContent = x; };
   if (!sel) return err('Bitte auswählen.'); const dec = sel.value;
   if (!text && dec !== 'off' && dec !== 'info' && !(dec === 'unpaid' && kind === 'over')) return err('Bitte den Grund eintragen.');
+  let credit = null; if (kind === 'over' && dec === 'paid') { const el = $('#dv-min'), mx = el ? +el.max : 0, v = el ? Math.round(+el.value) : 0; if (!(v >= 1 && v <= mx)) return err(`Bitte 1 bis ${mx} Minuten eintragen.`); credit = v; }
   const m = D.team.find(x => x.p === p); if (!m) return;
   const id = p + '|' + day + '|' + kind; D.dev = D.dev || []; const r = D.dev.find(x => x.id === id);
-  if (r) { r.dec = dec; r.text = text; r.del = false; r.rev = (r.rev || 1) + 1; r.ts = Date.now(); } else D.dev.push({ id, p, name: m.name, day, kind, dec, text, ts: Date.now(), rev: 1 });
-  logx(`Abweichung ${m.name} ${dfmt(day)}: ${decLbl(kind, dec)}${text ? ' – ' + text : ''}`); A.dv = null; store(true); admin();
+  if (r) { r.dec = dec; r.text = text; r.credit = credit; r.del = false; r.rev = (r.rev || 1) + 1; r.ts = Date.now(); } else D.dev.push({ id, p, name: m.name, day, kind, dec, text, credit, ts: Date.now(), rev: 1 });
+  logx(`Abweichung ${m.name} ${dfmt(day)}: ${decLbl(kind, dec, { credit })}${text ? ' – ' + text : ''}`); A.dv = null; store(true); admin();
 }
 function devClear(id) { const r = (D.dev || []).find(x => x.id === id); if (!r) return; r.del = true; r.rev = (r.rev || 1) + 1; logx(`Abweichung: Entscheidung zurückgenommen (${r.name} ${dfmt(r.day)})`); A.dv = null; store(true); admin(); }
 const shiftYm = (ym, k) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1); };
