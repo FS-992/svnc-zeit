@@ -1416,7 +1416,14 @@ function devCounter(p) { const t = today(), n = devHints(t.slice(0, 8) + '01', t
 function monthDevWarn(ym) { const f = ym + '-01', l = ym + '-' + p2(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()), n = devHints(f, l).filter(h => !h.rec && !h.info).length;
   return n ? `<div class="note" style="margin:0 0 12px;cursor:pointer" onclick="admin('dev')"><b>${n}</b> Abweichung${n === 1 ? '' : 'en'} in diesem Monat ohne Entscheidung. Bis dahin zählt die gestempelte Zeit. <u>Entscheiden</u></div>` : ''; }
 function copyStd(b, txt) { const o = b.dataset.o || b.innerHTML; b.dataset.o = o; const done = () => { b.textContent = 'kopiert'; setTimeout(() => { b.innerHTML = o; }, 1200); }; try { navigator.clipboard.writeText(txt).then(done, done); } catch (e) { done(); } }
-function payToggle(p) { const m = D.team.find(x => x.p === p); if (!m) return; m.pay = m.pay === 'g' ? 'h' : 'g'; D.teamAt = Date.now(); logx(`${m.name}: Abrechnung ${m.pay === 'g' ? 'Festgehalt' : 'Stundenlohn'}`); store(true); admin('team'); }
+const payAtOf = x => x.payAt || (x.pay === 'g' ? 1 : 0);
+function mergePay(list) { // Abrechnungsart je Person: die neuere Einstellung gewinnt, damit sie auf allen Geräten gleich ist
+  let n = 0; const best = {};
+  (D.team || []).concat(list || []).forEach(x => { if (!x || !x.name) return; const a = payAtOf(x); if (!best[x.name] || a > best[x.name].a) best[x.name] = { a, pay: x.pay || 'h' }; });
+  (D.team || []).forEach(m => { const b = best[m.name]; if (b && b.a > 0 && (m.pay !== b.pay || (m.payAt || 0) !== b.a)) { m.pay = b.pay; m.payAt = b.a; n++; } });
+  return n;
+}
+function payToggle(p) { const m = D.team.find(x => x.p === p); if (!m) return; m.pay = m.pay === 'g' ? 'h' : 'g'; m.payAt = Date.now(); D.teamAt = Date.now(); logx(`${m.name}: Abrechnung ${m.pay === 'g' ? 'Festgehalt' : 'Stundenlohn'}`); store(true); admin('team'); }
 function devCard(h) {
     const id = h.p + '|' + h.day + '|' + h.kind, ed = A.dv === id, r = h.rec, solved = r || h.info;
     const opts = h.kind === 'bs' ? [['info', 'Nur Notiz (z. B. Schule ausgefallen)']]
@@ -1515,9 +1522,9 @@ function aLog() {
 function setPin(p) { const m = D.team.find(x => x.p === p);
   pinPad('PIN für ' + esc(m.name), 'Start-PIN eingeben (4 Ziffern)', async v => { D.pins[p] = await hash(p + ':' + v); logx(`${m.name}: PIN durch Salonleitung gesetzt`); store(); admin('team'); }); }
 function applyPlan(o, at) { // Team, Kalender, Öffnungszeiten und Plan-Stand aus der Personalplanung übernehmen (Datei oder OneDrive-Feed)
-  const t = today(), oldPay = {}; (D.team || []).forEach(x => { if (x.pay) oldPay[x.name] = x.pay; });
+  const t = today(), oldPay = {}, oldAt = {}; (D.team || []).forEach(x => { if (x.pay) { oldPay[x.name] = x.pay; oldAt[x.name] = payAtOf(x); } });
   D.team = o.team.map((x, i) => ({ p: i, name: x.name, role: x.role, jug: !!x.jug, birth: x.birth || '', zeit: x.zeit, entry: x.entry, exit: x.exit, days: x.days, v26: x.v26, v27: x.v27 }))
-    .filter(x => x.name && x.zeit && (!x.entry || x.entry <= t) && (!x.exit || x.exit >= t)).map(({ p, name, role, jug, birth, entry, days, v26, v27 }) => ({ p, name, role, jug, birth, entry, days, v26, v27, pay: oldPay[name] || 'h' }));
+    .filter(x => x.name && x.zeit && (!x.entry || x.entry <= t) && (!x.exit || x.exit >= t)).map(({ p, name, role, jug, birth, entry, days, v26, v27 }) => ({ p, name, role, jug, birth, entry, days, v26, v27, pay: oldPay[name] || 'h', payAt: oldAt[name] || 0 }));
   D.cal = { holidays: (o.holidays || []).map(h => (h && h.date) || h), closures: o.closures || [], school: o.school || [] };
   D.snap = o.vacSnap || null; D.teamAt = Date.now(); D.planAt = at || 0; if (o.planGrid && Array.isArray(o.planGrid.rows)) { D.grid = o.planGrid; D.gridAt = at || Date.now(); } if (o.vacAdj) D.vacAdj = mergeAdj(D.vacAdj, o.vacAdj);
   if (Array.isArray(o.hours) && o.hours.length === 7) D.hours = o.hours.map(h => ({ a1: h.a1, a2: h.a2, b1: h.b1, b2: h.b2, j1: h.j1 || '', j2: h.j2 || '' }));
@@ -1559,8 +1566,10 @@ function mergeObj(o) {
   D.planEd = D.planEd || []; const pem = new Map(D.planEd.map(r => [r.id, r])); // Planung (Salonleitung): neuere Änderung je Person und Tag gewinnt
   (o.planEd || []).forEach(r => { const c = pem.get(r.id); if (!c) { D.planEd.push(r); n++; } else if ((r.rev || 1) > (c.rev || 1)) { Object.assign(c, r); n++; } });
   const td = o.teamData; // Team und Plan-Stand: die neuere Version gewinnt; ohne eigenes Team wird es übernommen
+  const prevTeam = JSON.parse(JSON.stringify(D.team || []));
   if (td && Array.isArray(td.team) && td.team.length && (!D.team.length || (td.at || 0) > (D.teamAt || 0))) { D.team = td.team; if (td.cal) D.cal = td.cal; if (Array.isArray(td.hours)) D.hours = td.hours; D.snap = td.snap || D.snap || null; D.teamAt = td.at || 1; n++; }
   if (td && (td.planAt || 0) > (D.planAt || 0)) D.planAt = td.planAt;
+  if (td && Array.isArray(td.team)) n += mergePay(prevTeam.concat(td.team));
   if (o.vacAdj) { const b = JSON.stringify(D.vacAdj); D.vacAdj = mergeAdj(D.vacAdj, o.vacAdj); if (JSON.stringify(D.vacAdj) !== b) n++; }
   if (o.meet && typeof o.meet === 'object') { const md = meetD(); ['notes', 'meets'].forEach(k => { const mp = new Map(md[k].map(r => [r.id, r])); (o.meet[k] || []).forEach(r => { const c = mp.get(r.id); if (!c) { md[k].push(r); n++; } else if ((r.rev || 1) > (c.rev || 1)) { Object.assign(c, r); n++; } }); }); }
   if (o.azb && typeof o.azb === 'object' && (o.azb.savedAt || 0) > ((D.azb && D.azb.savedAt) || 0)) { D.azb = o.azb; n++; } // Ausbildung: neuere Fassung gewinnt
